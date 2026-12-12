@@ -1,0 +1,56 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.pytest_cache
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Streamlit
+.streamlit/ secrets.toml
+
+# System
+.DS_Store
+
+# Temporary Scripts
+setup_vps.sh
+deploy.sh
+auto_deploy.py
+check_nginx.py
+check_pm2.py
+clean_install.py
+debug_full.py
+diagnose_vps.py
+fix_deps.py
+force_install.py
+patch_bot.py
+read_log.py
+setup_nginx.py
+setup_nginx_v2.py
+setup_pm2.py
+start_remote.py
+strict_install.py
+update_deps.py
+win_deploy.bat
+EduBot_Deployment.md

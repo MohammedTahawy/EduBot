@@ -1,0 +1,13 @@
+streamlit
+langchain==0.3.7
+langchain-community==0.3.7
+langchain-core==0.3.19
+langchain-chroma==0.1.4
+langchain-google-genai==2.0.4
+langchain-groq==0.2.1
+langchain-text-splitters==0.3.2
+sqlalchemy==2.0.35
+python-dotenv
+pytesseract
+pypdf
+pdf2image

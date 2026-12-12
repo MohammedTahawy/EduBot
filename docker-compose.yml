@@ -1,0 +1,22 @@
+services:
+  edubot:
+    build: .
+    container_name: edubot
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    volumes:
+      # Mount the chroma_db directory to persist data
+      - ./chroma_db:/app/chroma_db
+      # Mount local code for development (optional, uncomment for live reload)
+      # - ./:/app
+    environment:
+      # Pass API keys from host environment
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    networks:
+      - edubot-net
+
+networks:
+  edubot-net:
+    driver: bridge
