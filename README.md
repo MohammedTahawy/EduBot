@@ -1,5 +1,6 @@
 # EduBot — OCR Document Intelligence & RAG Knowledge Assistant
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Studio-2563EB.svg?style=for-the-badge)](https://mohammedtahawy.github.io/EduBot/)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
 ![LangChain](https://img.shields.io/badge/LangChain-RAG-green.svg)
 ![ChromaDB](https://img.shields.io/badge/Vector_DB-ChromaDB-orange.svg)

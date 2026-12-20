@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduBot — OCR &amp; RAG Document Intelligence Studio</title>
+  <style>
+    :root {
+      --bg-base: #080c14; --bg-card: #0f172a; --bg-card-subtle: #131d35; --bg-input: #070b12;
+      --border: #1e293b; --text-main: #f8fafc; --text-muted: #94a3b8; --text-dim: #64748b;
+      --primary: #3b82f6; --accent: #6366f1; --success: #10b981; --warning: #f59e0b; --cyan: #06b6d4;
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg-base); color: var(--text-main); font-family: var(--font-sans); line-height: 1.55; min-height: 100vh; }
+    .wrapper { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+    .top-bar {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 21px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6); box-shadow: 0 4px 14px rgba(6,182,212,.28);
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; }
+    .brand p { font-size: .82rem; color: var(--text-muted); }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: .74rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-card-subtle); color: var(--text-muted); font-family: var(--font-mono); text-decoration: none;
+    }
+    .badge.live { color: #67e8f9; border-color: rgba(6,182,212,.4); background: rgba(6,182,212,.12); }
+    .pipeline-bar {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .stage {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; position: relative;
+    }
+    .stage-num { font-family: var(--font-mono); font-size: .7rem; color: var(--cyan); text-transform: uppercase; letter-spacing: .05em; }
+    .stage-title { font-size: .9rem; font-weight: 600; margin: 2px 0; }
+    .stage-desc { font-size: .76rem; color: var(--text-dim); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card-title { font-size: .95rem; font-weight: 600; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: .8rem; cursor: pointer; transition: .15s;
+    }
+    .chip:hover { color: var(--text-main); border-color: #334155; }
+    .chip.active { background: rgba(59,130,246,.16); color: #93c5fd; border-color: var(--primary); font-weight: 600; }
+    .search-row { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: .85rem;
+    }
+    button.primary-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 9px 16px;
+      font-size: .84rem; font-weight: 600; cursor: pointer;
+    }
+    button.primary-btn:hover { background: #2563eb; }
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; }
+    .ocr-box, .answer-box {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      font-size: .84rem; color: #e2e8f0;
+    }
+    .ocr-box { font-family: var(--font-mono); font-size: .78rem; color: #cbd5e1; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+    .chunk {
+      background: var(--bg-input); border: 1px solid var(--border); border-left: 3px solid var(--cyan);
+      border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .chunk-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: .72rem; color: var(--text-muted); }
+    .score { color: #34d399; font-weight: 700; }
+    .turn {
+      padding: 10px 12px; border-radius: 8px; font-size: .84rem; margin-bottom: 10px;
+    }
+    .turn.user { background: rgba(59,130,246,.14); border: 1px solid rgba(59,130,246,.3); }
+    .turn.assistant { background: var(--bg-card-subtle); border: 1px solid var(--border); }
+    .turn-role { font-family: var(--font-mono); font-size: .7rem; color: var(--text-dim); margin-bottom: 3px; text-transform: uppercase; }
+    .rtl { direction: rtl; text-align: right; }
+    .footer-note {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: .78rem; color: var(--text-dim); padding-top: 6px; border-top: 1px solid var(--border);
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    @media (max-width: 960px) {
+      .pipeline-bar { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">📚</div>
+        <div>
+          <h1>EduBot — OCR &amp; RAG Document Intelligence Studio</h1>
+          <p>Scanned Arabic &amp; English Textbook Q&amp;A · PyTesseract → ChromaDB → Groq Llama 3.3 70B</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge live">● INTERACTIVE DEMO</span>
+        <span class="badge">LangChain RAG</span>
+        <span class="badge">ChromaDB · 768-dim</span>
+        <span class="badge">Docker + Nginx + PM2</span>
+        <a class="badge" href="https://github.com/MohammedTahawy/EduBot" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section class="pipeline-bar">
+      <div class="stage">
+        <div class="stage-num">Stage 01 · Ingestion</div>
+        <div class="stage-title">Scanned PDF → Images</div>
+        <div class="stage-desc"><code>pdf2image</code> high-DPI rasterization across Sec 2 &amp; Sec 3 Physics textbooks</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 02 · OCR &amp; Cache</div>
+        <div class="stage-title">PyTesseract + JSON Cache</div>
+        <div class="stage-desc">Bilingual noise filtering persisted to <code>ocr_cache.json</code> to skip reprocessing</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 03 · Retrieval</div>
+        <div class="stage-title">ChromaDB Vector Search</div>
+        <div class="stage-desc">Rate-limited Google Embeddings (768-d) with cosine-similarity top-k chunks</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 04 · Synthesis</div>
+        <div class="stage-title">History-Aware Groq LLM</div>
+        <div class="stage-desc"><code>llama-3.3-70b-versatile</code> grounded answers with page citations &amp; follow-ups</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Try a Preloaded Textbook Scenario or Filter Topics</div>
+        <div class="controls" id="lang-tabs">
+          <button class="chip active" data-lang="all">All (EN + AR)</button>
+          <button class="chip" data-lang="en">English</button>
+          <button class="chip" data-lang="ar">العربية (RTL)</button>
+        </div>
+      </div>
+      <div class="controls" id="scenario-chips"></div>
+      <div class="search-row">
+        <input type="text" id="custom-query" placeholder="Type a keyword (e.g., Ohm, wave, انكسار, AI, velocity)..." />
+        <button class="primary-btn" id="search-btn">Simulate RAG Retrieval</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Stages 02 &amp; 03 — Extracted OCR Text &amp; ChromaDB Chunks</div>
+          <span class="badge" id="meta-source">Physics_English_Sec3.pdf</span>
+        </div>
+        <div style="font-size:.76rem;color:var(--text-muted)">Raw Cached OCR Output (<code>ocr_cache.json</code> excerpt)</div>
+        <div class="ocr-box" id="ocr-box"></div>
+        <div style="font-size:.76rem;color:var(--text-muted);margin-top:4px">Top-3 Retrieved Vector Chunks (<code>ChromaDB</code> cosine similarity)</div>
+        <div id="chunks-list" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Stage 04 — History-Aware RAG Conversation (<code>Groq Llama 3.3 70B</code>)</div>
+          <span class="badge" id="latency-badge">Latency: 410 ms</span>
+        </div>
+        <div class="answer-box" id="chat-box"></div>
+        <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:.78rem;color:var(--text-muted)">
+          <strong style="color:#e2e8f0">Production Deployment Stack:</strong><br/>
+          Containerized via <code>Dockerfile</code> &amp; <code>docker-compose.yml</code>, reverse-proxied by <code>nginx_edubot.conf</code> with WebSocket upgrade headers for Streamlit, supervised under <code>PM2</code> on Linux VPS.
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>Built by <a href="https://mohammedtahawy.github.io" target="_blank" rel="noopener">Mohamed Abdulhamid Tahawy</a> during AI Engineering at Abs.ai.</span>
+      <span>Client-side simulation of the Python <code>ingest_ocr.py</code> + <code>bot.py</code> RAG pipeline.</span>
+    </footer>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        id: "ohm",
+        lang: "en",
+        label: "⚡ Ohm's Law & Resistance",
+        source: "Physics_English_Sec3.pdf · Ch.1",
+        latency: "390 ms",
+        ocr: "[Page 18 | OCR conf: 96.4% | cached]\nChapter 1: Electric Current and Ohm's Law\nWhen a potential difference (V) is applied across a metallic conductor at constant temperature, the electric current intensity (I) is directly proportional to V:\n  V = I × R   where R = ρₑ · (L / A)\nResistivity (ρₑ) depends strictly on the material type and temperature.",
+        chunks: [
+          { doc: "Physics_English_Sec3.pdf", page: "p.18", score: "0.942", text: "At constant temperature, V = I × R. Resistance R increases linearly with conductor length L and decreases inversely with cross-sectional area A." },
+          { doc: "Physics_English_Sec3.pdf", page: "p.21", score: "0.881", text: "When a wire is stretched uniformly to double its length, its area halves (A/2), causing resistance to increase by a factor of 4." },
+          { doc: "Physics_English_Sec3.pdf", page: "p.24", score: "0.816", text: "Ohmic conductors display a linear I-V graph whose slope equals 1/R (electrical conductance σ)." }
+        ],
+        turns: [
+          { role: "user", text: "Explain Ohm's Law and what happens to resistance if a wire is stretched to double its length?" },
+          { role: "assistant", text: "<strong>Ohm's Law</strong> states that at constant temperature, current intensity (<em>I</em>) is proportional to voltage (<em>V</em>): <strong>V = I · R</strong> (<em>Physics_English_Sec3.pdf, p.18</em>).<br/><br/>Because volume stays constant when stretching a wire uniformly, doubling length (<em>L → 2L</em>) halves the cross-sectional area (<em>A → A/2</em>). Plugging into <strong>R = ρₑ·L/A</strong> gives <strong>4R</strong> — resistance quadruples (<em>p.21</em>)." },
+          { role: "user", text: "Does resistivity change too?" },
+          { role: "assistant", text: "No — <strong>resistivity (ρₑ)</strong> is an intrinsic material property. Unless the material or temperature changes, ρₑ remains constant even when <em>L</em> and <em>A</em> change (<em>p.18</em>)." }
+        ]
+      },
+      {
+        id: "refraction",
+        lang: "ar",
+        label: "🔬 انكسار الضوء وقانون سنيل",
+        source: "الامتحان_فيزياء_2_ثانوي.pdf · ص42",
+        latency: "440 ms",
+        ocr: "[صفحة 42 | دقة OCR: 94.1% | مخبأ في JSON]\nالدرس الثاني: انكسار الضوء\nعند انتقال شعاع ضوئي مائلاً بين وسطين شفافين مختلفين في الكثافة الضوئية تتغير سرعته وينحرف عن مساره.\nقانون سنيل:  n₁ · sin(θ₁) = n₂ · sin(θ₂)\nحيث n هو معامل الانكسار المطلق للوسط (n = c / v).",
+        chunks: [
+          { doc: "الامتحان_فيزياء_2_ثانوي.pdf", page: "ص42", score: "0.937", text: "النسبة بين جيب زاوية السقوط وجيب زاوية الانكسار مقدار ثابت يسمى معامل الانكسار النسبي بين الوسطين." },
+          { doc: "الامتحان_فيزياء_2_ثانوي.pdf", page: "ص45", score: "0.874", text: "عندما ينتقل الضوء من وسط أقل كثافة إلى وسط أكبر كثافة ينكسر مقترباً من العمود المقام وتقل سرعته." },
+          { doc: "الامتحان_فيزياء_2_ثانوي.pdf", page: "ص49", score: "0.809", text: "تردد الموجة الضوئية (ν) يظل ثابتاً عند الانكسار بينما يتغير كل من السرعة (v) والطول الموجي (λ)." }
+        ],
+        turns: [
+          { role: "user", text: "اشرح قانون سنيل وما الذي يتغير عند انتقال الضوء من الهواء إلى الزجاج؟" },
+          { role: "assistant", text: "ينص <strong>قانون سنيل</strong> على أن: <strong>n₁ · sin(θ₁) = n₂ · sin(θ₂)</strong> (<em>فيزياء 2 ثانوي، ص42</em>).<br/><br/>عند انتقال الضوء من الهواء (أقل كثافة) إلى الزجاج (أكبر كثافة): <strong>ينكسر مقترباً من العمود المقام</strong>، وتقل <strong>السرعة (v)</strong> و<strong>الطول الموجي (λ)</strong> بينما يبقى <strong>التردد (ν) ثابتاً</strong> (<em>ص45–49</em>)." },
+          { role: "user", text: "متى يحدث الانعكاس الكلي الداخلي؟" },
+          { role: "assistant", text: "يحدث عند انتقال الضوء من وسط <strong>أكبر كثافة ضوئية</strong> إلى وسط أقل كثافة بزاوية سقوط أكبر من <strong>الزاوية الحرجة (θc)</strong>." }
+        ]
+      },
+      {
+        id: "ai_curriculum",
+        lang: "en",
+        label: "🤖 AI Foundations & RAG",
+        source: "AI_Schools_Book.pdf · Unit 3",
+        latency: "365 ms",
+        ocr: "[Page 12 | OCR conf: 98.2% | native+cached]\nUnit 3: Grounding Language Models with External Knowledge\nStandard LLMs can hallucinate facts outside their training cutoff. Retrieval-Augmented Generation (RAG) indexes domain documents into vector embeddings and supplies top-k relevant passages directly in the prompt.",
+        chunks: [
+          { doc: "AI_Schools_Book.pdf", page: "p.12", score: "0.951", text: "RAG separates parametric memory (LLM weights) from non-parametric memory (vector database), allowing instant textbook updates without retraining." },
+          { doc: "AI_Schools_Book.pdf", page: "p.15", score: "0.869", text: "Chunk overlap preserves context across sentence boundaries so semantic search does not split key definitions." },
+          { doc: "AI_Schools_Book.pdf", page: "p.19", score: "0.793", text: "Evaluating RAG requires tracking both retrieval precision (context relevance) and generation faithfulness (citation accuracy)." }
+        ],
+        turns: [
+          { role: "user", text: "Why does EduBot use RAG instead of fine-tuning an LLM on the textbook?" },
+          { role: "assistant", text: "<strong>RAG</strong> keeps textbook facts in <strong>ChromaDB</strong> rather than baking them into model weights (<em>AI_Schools_Book.pdf, p.12</em>). That allows instant updates when new curriculum PDFs arrive, verifiable <strong>page citations</strong>, lower hallucination risk, and zero GPU retraining cost." }
+        ]
+      },
+      {
+        id: "faraday",
+        lang: "en",
+        label: "🧲 Faraday's Induction",
+        source: "Physics_English_Sec3.pdf · Ch.3",
+        latency: "425 ms",
+        ocr: "[Page 87 | OCR conf: 95.8% | cached]\nChapter 3: Electromagnetic Induction\nFaraday's Law: The average induced EMF (e) in a coil is directly proportional to the number of turns (N) and the time rate of change of magnetic flux (ΔΦₘ / Δt):\n  e = -N · (ΔΦₘ / Δt)\nThe negative sign represents Lenz's Law.",
+        chunks: [
+          { doc: "Physics_English_Sec3.pdf", page: "p.87", score: "0.934", text: "Induced EMF depends on N and the rate ΔΦₘ/Δt — moving the magnet faster increases peak voltage." },
+          { doc: "Physics_English_Sec3.pdf", page: "p.90", score: "0.862", text: "Lenz's Law ensures conservation of energy: the induced current opposes the flux change that created it." }
+        ],
+        turns: [
+          { role: "user", text: "What does the negative sign in Faraday's law e = -N ΔΦ/Δt mean?" },
+          { role: "assistant", text: "The negative sign expresses <strong>Lenz's Law</strong> (<em>p.87–90</em>): the induced EMF always drives current in a direction whose magnetic field <strong>opposes the change in flux</strong> producing it, conserving energy." }
+        ]
+      }
+    ];
+
+    let activeFilter = "all";
+    let activeId = scenarios[0].id;
+
+    function renderChips() {
+      const list = scenarios.filter(s => activeFilter === "all" || s.lang === activeFilter);
+      if (!list.some(s => s.id === activeId) && list.length) activeId = list[0].id;
+      document.getElementById("scenario-chips").innerHTML = list.map(s =>
+        `<button class="chip ${s.id === activeId ? "active" : ""}" data-id="${s.id}">${s.label}</button>`
+      ).join("");
+      document.querySelectorAll("#scenario-chips .chip").forEach(btn => {
+        btn.onclick = () => { activeId = btn.dataset.id; renderChips(); renderScenario(); };
+      });
+    }
+
+    function renderScenario() {
+      const s = scenarios.find(x => x.id === activeId) || scenarios[0];
+      const rtlClass = s.lang === "ar" ? "rtl" : "";
+      document.getElementById("meta-source").textContent = s.source;
+      document.getElementById("latency-badge").textContent = `Latency: ${s.latency}`;
+      const ocrEl = document.getElementById("ocr-box");
+      ocrEl.className = `ocr-box ${rtlClass}`;
+      ocrEl.textContent = s.ocr;
+      document.getElementById("chunks-list").innerHTML = s.chunks.map(c => `
+        <div class="chunk ${rtlClass}">
+          <div class="chunk-meta"><span>${c.doc} · ${c.page}</span><span class="score">sim: ${c.score}</span></div>
+          <div style="font-size:.8rem;color:#e2e8f0">${c.text}</div>
+        </div>
+      `).join("");
+      document.getElementById("chat-box").innerHTML = s.turns.map(t => `
+        <div class="turn ${t.role} ${rtlClass}">
+          <div class="turn-role">${t.role === "user" ? "Student Query" : "EduBot (Groq Llama 3.3 70B)"}</div>
+          <div>${t.text}</div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll("#lang-tabs .chip").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#lang-tabs .chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.lang;
+        renderChips();
+        renderScenario();
+      };
+    });
+
+    document.getElementById("search-btn").onclick = () => {
+      const q = document.getElementById("custom-query").value.trim().toLowerCase();
+      if (!q) return;
+      const match = scenarios.find(s =>
+        (s.label + " " + s.ocr + " " + s.turns.map(t => t.text).join(" ")).toLowerCase().includes(q)
+      );
+      if (match) { activeFilter = "all"; activeId = match.id; document.querySelectorAll("#lang-tabs .chip").forEach((b,i)=>b.classList.toggle("active", i===0)); renderChips(); renderScenario(); }
+      else alert("No preloaded textbook excerpt matched that keyword. Try: ohm, wave, سنيل, انكسار, rag, or faraday.");
+    };
+
+    renderChips();
+    renderScenario();
+  </script>
+</body>
+</html>
